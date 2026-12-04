@@ -103,31 +103,40 @@ impl Source {
     /// The decoder: wait for it, and open it if it is closed.
     fn slot(&self) -> std::sync::MutexGuard<'_, Slot> {
         let mut g = self.decoder.slot.lock().unwrap_or_else(|e| e.into_inner());
+        self.ready(&mut g);
+        g
+    }
+
+    /// Open the decoder if it is closed (on the GPU where it can be).
+    fn ready(&self, g: &mut Slot) {
         if g.v.is_none() {
-            // On the GPU where it can be.
             g.v = VideoReader::open(&self.path, self.gpu, self.turn, self.clock).or_else(|_| VideoReader::open(&self.path, false, self.turn, self.clock)).ok();
             g.at = None;
         }
         g.used = Some(Instant::now());
-        g
+    }
+
+    /// Can opening the pictures' reader find out whether this system honours
+    /// edit lists? Only with an edit list to see, and a key frame to see it by.
+    fn tells_edits(&self) -> bool {
+        self.has_frames && self.clock.zero != 0 && self.clock.key.is_some()
     }
 
     /// A reader for the sound: on the clock the pictures' reader found out.
+    /// It never waits for the decoder: playback's pictures hold it until they
+    /// stop, and the sound is the clock they follow.
     fn sound(&self) -> Option<AudioReader> {
-        if self.has_frames {
-            // Opening the picture's reader finds it out; another thread may be at it.
+        if self.tells_edits() {
+            // Opening the pictures' reader finds it out; another thread may be at it.
             for _ in 0..200 {
                 if crate::mf::edits_found_out() {
                     break;
                 }
-                match self.decoder.slot.try_lock() {
-                    Ok(g) => {
-                        drop(g);
-                        drop(self.slot());
-                        break;
-                    }
-                    Err(_) => std::thread::sleep(Duration::from_millis(5)),
+                if let Ok(mut g) = self.decoder.slot.try_lock() {
+                    self.ready(&mut g);
+                    break;
                 }
+                std::thread::sleep(Duration::from_millis(5));
             }
         }
         AudioReader::open(&self.path, self.audio_zero).ok()
@@ -672,6 +681,92 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{}: {}", p.display(), wrong.join("; "));
+    }
+
+    /// While playback's pictures hold the decoder, the sound's reader still
+    /// comes at once: for a file without an edit list there is nothing to wait
+    /// for, and it never waits on the decoder's lock.
+    #[test]
+    fn the_sound_never_waits_for_the_pictures() {
+        let Some(ff) = crate::ffmpeg::find() else { return };
+        let dir = std::env::temp_dir().join(format!("mp4s-nowait-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = plain(&ff, &dir);
+        let src = Source::new(p.clone(), &info(&p));
+        assert!(!src.tells_edits());
+        let held = src.slot();
+        let at = Instant::now();
+        let s2 = src.clone();
+        let got = std::thread::spawn(move || s2.sound().is_some()).join().unwrap();
+        assert!(got, "no sound reader");
+        assert!(at.elapsed() < Duration::from_millis(500), "waited {:?} for the decoder", at.elapsed());
+        drop(held);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A clip without B-frames, so without an edit list: as most phones and
+    /// screen recorders write.
+    fn plain(ff: &Path, dir: &Path) -> PathBuf {
+        let p = dir.join("plain.mp4");
+        let ok = Command::new(ff)
+            .args([
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=s=320x240:r=30:d=4",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=4",
+            ])
+            .args(["-c:v", "libx264", "-preset", "veryfast", "-bf", "0", "-g", "30", "-c:a", "aac", "-shortest"])
+            .arg(&p)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "ffmpeg made no fixture");
+        assert!(info(&p).zero.is_zero(), "no edit list");
+        p
+    }
+
+    /// Play pressed over and over, from the same place: every time the sound
+    /// starts and the clock moves. (It once hung now and then: the sound's
+    /// thread waited for the decoder the pictures hold until they stop.)
+    #[test]
+    #[ignore = "plays (muted) through this machine's sound device"]
+    fn playback_always_starts() {
+        let Some(ff) = crate::ffmpeg::find() else { return };
+        let Some(out) = Output::open() else { return };
+        out.set_muted(true);
+        let dir = std::env::temp_dir().join(format!("mp4s-start-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = plain(&ff, &dir);
+        let src = Source::new(p.clone(), &info(&p));
+        let t0 = Duration::from_millis(500);
+        let mut stuck = 0;
+        for n in 0..60 {
+            let mut pb = Playback::start(&src, t0, (320, 240), Some(&out), Arc::new(|| {}));
+            let at = Instant::now();
+            let mut moved = None;
+            while at.elapsed() < Duration::from_secs(3) {
+                let now = pb.clock(Some(&out));
+                let _ = pb.due(now);
+                if now > t0 + Duration::from_millis(150) {
+                    moved = Some(at.elapsed());
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            eprintln!("try {n}: {moved:?}");
+            stuck += usize::from(moved.is_none());
+            pb.stop(Some(&out));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(stuck, 0, "playback did not start {stuck} times in 60");
     }
 
     /// The readers' clock is the file's on any system: the first picture is

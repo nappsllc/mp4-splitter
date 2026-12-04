@@ -78,9 +78,18 @@ fn play(sh: &Shared) {
     crate::mf::com_init();
     while !sh.stop.load(Ordering::SeqCst) {
         let Ok((client, render, size)) = open_device() else {
-            // No device (yet): try again, and let the pictures run on the wall clock's pace.
-            sh.played.store(sh.written.load(Ordering::SeqCst), Ordering::SeqCst);
-            std::thread::sleep(Duration::from_millis(500));
+            // No device (yet): what is queued goes at the pace it would play,
+            // so the pictures still run; look for a device again in a while.
+            let mut last = std::time::Instant::now();
+            for _ in 0..25 {
+                std::thread::sleep(Duration::from_millis(20));
+                let now = std::time::Instant::now();
+                pass_unheard(sh, (now - last).as_secs_f64());
+                last = now;
+                if sh.stop.load(Ordering::SeqCst) {
+                    return;
+                }
+            }
             continue;
         };
         // SAFETY: the buffer the engine gives is `room` frames of 8 bytes, ours until released.
@@ -118,6 +127,21 @@ fn play(sh: &Shared) {
             }
         }
     }
+}
+
+/// With no device: `secs` of what is queued counts as played, unheard.
+fn pass_unheard(sh: &Shared, secs: f64) {
+    let frames = (secs * RATE as f64) as usize;
+    let mut gone = 0;
+    if let Ok(mut q) = sh.queue.lock() {
+        gone = (frames * CHANNELS as usize).min(q.len()) / CHANNELS as usize * CHANNELS as usize;
+        q.drain(..gone);
+    }
+    if gone > 0 {
+        sh.written.fetch_add(gone as u64 / CHANNELS as u64, Ordering::SeqCst);
+        sh.room.notify_all();
+    }
+    sh.played.store(sh.written.load(Ordering::SeqCst), Ordering::SeqCst);
 }
 
 impl Output {
@@ -167,6 +191,27 @@ pub fn max_queued(rate: u32, channels: u16) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Without a device the clock still runs: what is queued passes at the
+    /// pace it would have played, and room is made for more.
+    #[test]
+    fn without_a_device_the_sound_still_passes() {
+        let sh = Shared {
+            queue: Mutex::new(std::iter::repeat_n(0.5, RATE as usize * CHANNELS as usize).collect()),
+            room: Condvar::new(),
+            played: AtomicU64::new(0),
+            written: AtomicU64::new(0),
+            generation: AtomicU64::new(0),
+            muted: AtomicBool::new(false),
+            stop: AtomicBool::new(false),
+        };
+        pass_unheard(&sh, 0.25);
+        assert_eq!(sh.played.load(Ordering::SeqCst), RATE as u64 / 4);
+        assert_eq!(sh.queue.lock().unwrap().len(), RATE as usize * CHANNELS as usize * 3 / 4);
+        pass_unheard(&sh, 5.0);
+        assert_eq!(sh.played.load(Ordering::SeqCst), RATE as u64, "no more than was queued");
+        assert!(sh.queue.lock().unwrap().is_empty());
+    }
 
     #[test]
     fn a_reset_starts_the_count_again() {
