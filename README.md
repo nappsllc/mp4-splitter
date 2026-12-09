@@ -1,4 +1,17 @@
+<p align="center">
+  <img src="packaging/icons/mp4-splitter-128.png" alt="PowerNapps MP4 Splitter" width="128" height="128">
+</p>
+
 <h1 align="center">PowerNapps MP4 Splitter</h1>
+
+[![Rust](https://img.shields.io/badge/Rust-2024%20edition-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![release](https://img.shields.io/github/v/release/nappsllc/mp4-splitter?sort=semver&style=flat-square&color=007ec6&label=release)](https://github.com/nappsllc/mp4-splitter/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/nappsllc/mp4-splitter/total?style=flat-square&color=44cc11&logo=github&label=Downloads)](https://github.com/nappsllc/mp4-splitter/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/nappsllc/mp4-splitter/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nappsllc/mp4-splitter/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-120%2B-brightgreen?style=flat-square)](https://github.com/nappsllc/mp4-splitter/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE)
+[![languages](https://img.shields.io/badge/languages-35-blueviolet?style=flat-square)](lang)
+[![Buy me a coffee](https://raw.githubusercontent.com/pachadotdev/buymeacoffee-badges/main/bmc-yellow.svg)](https://buymeacoffee.com/denis.platonov)
 
 **A tiny, good-looking, cross-platform tool that cuts MP4 videos into pieces
 without re-encoding.** Windows, macOS and Linux. Apache-2.0.
