@@ -13,10 +13,31 @@
 [![languages](https://img.shields.io/badge/languages-35-blueviolet?style=flat-square)](lang)
 [![Buy me a coffee](https://raw.githubusercontent.com/pachadotdev/buymeacoffee-badges/main/bmc-yellow.svg)](https://buymeacoffee.com/denis.platonov)
 
-**A tiny, good-looking, cross-platform tool that cuts MP4 videos into pieces
-without re-encoding.** Windows, macOS and Linux. Apache-2.0.
+**Tiny, beautiful, open-source and cross-platform tool that cuts MP4 videos
+into pieces without re-encoding.** Windows, macOS and Linux. Apache-2.0.
 
-![PowerNapps MP4 Splitter in the dark theme: a video trimmed at the start and cut into two pieces](docs/splitter-dark.png)
+- **About 0.8 MB, one file.** A single native executable with no runtime, no
+  GUI toolkit and no web view. Every pixel is drawn by the app's own renderer,
+  the same one as Rustshot's.
+- **Lossless and fast.** Pieces are copied from the original sample by sample,
+  never re-encoded, so they keep the original quality and are written in about
+  the time it takes to copy the file. Cuts are exact to the frame.
+- **Hardware decoding.** On Windows, Media Foundation decodes the previews and
+  playback on the GPU where it can; no ffmpeg to install.
+- **Precise.** A timeline like YouTube Studio's, with thumbnails, the waveform
+  and key-frame marks, playback with sound, mouse scrubbing and frame-by-frame
+  stepping from the keyboard.
+- **Good-looking.** Dark and light themes follow your OS, with Rustshot's
+  design tokens, accent colours and the Inter font.
+- **In your language.** 35 languages, right to left where they read that way.
+
+![PowerNapps MP4 Splitter in the dark theme: a video trimmed at the start, split into three pieces with the middle one dropped](docs/screenshots/splitter-dark.png)
+
+| Light theme | Settings |
+|---|---|
+| ![Light theme](docs/screenshots/splitter-light.png) | ![Settings: theme, accent colour, updates and language](docs/screenshots/settings.png) |
+
+<sub>Captured from the app itself on a sample video.</sub>
 
 ## Features
 
@@ -60,8 +81,6 @@ without re-encoding.** Windows, macOS and Linux. Apache-2.0.
   The Windows exe checks the new version against the release's `SHA256SUMS.txt`,
   swaps itself and restarts when you say so; a version that won't start is
   swapped back. macOS and Linux open the download page.
-
-![The light theme](docs/splitter-light.png)
 
 ## Keys
 
