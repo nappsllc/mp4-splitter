@@ -44,8 +44,8 @@ for testing, and is left off the GitHub release. Once they are set, the next tag
    last, so a package needs a new tag rather than a rebuild of an old one.
 5. Create a submission and upload the package. Fill in:
    - **Privacy policy URL**: <https://github.com/nappsllc/mp4-splitter/blob/main/PRIVACY.md>
-   - **Listing**: description, and screenshots (`docs/splitter-dark.png` and
-     `docs/splitter-light.png` are ready to use).
+   - **Listing**: description, and screenshots (`docs/screenshots/splitter-dark.png` and
+     `docs/screenshots/splitter-light.png` are ready to use).
    - **Age rating** questionnaire: no user-generated content is shared, nothing is
      collected, and the app has no online features.
    - **`runFullTrust` justification**: "A desktop video tool: it opens the video files the

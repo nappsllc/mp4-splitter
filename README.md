@@ -1,9 +1,43 @@
+<p align="center">
+  <img src="packaging/icons/mp4-splitter-128.png" alt="PowerNapps MP4 Splitter" width="128" height="128">
+</p>
+
 <h1 align="center">PowerNapps MP4 Splitter</h1>
 
-**A tiny, good-looking, cross-platform tool that cuts MP4 videos into pieces
-without re-encoding.** Windows, macOS and Linux. Apache-2.0.
+[![Rust](https://img.shields.io/badge/Rust-2024%20edition-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![release](https://img.shields.io/github/v/release/nappsllc/mp4-splitter?sort=semver&style=flat-square&color=007ec6&label=release)](https://github.com/nappsllc/mp4-splitter/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/nappsllc/mp4-splitter/total?style=flat-square&color=44cc11&logo=github&label=Downloads)](https://github.com/nappsllc/mp4-splitter/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/nappsllc/mp4-splitter/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nappsllc/mp4-splitter/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-120%2B-brightgreen?style=flat-square)](https://github.com/nappsllc/mp4-splitter/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE)
+[![languages](https://img.shields.io/badge/languages-35-blueviolet?style=flat-square)](lang)
+[![Buy me a coffee](https://raw.githubusercontent.com/pachadotdev/buymeacoffee-badges/main/bmc-yellow.svg)](https://buymeacoffee.com/denis.platonov)
 
-![PowerNapps MP4 Splitter in the dark theme: a video trimmed at the start and cut into two pieces](docs/splitter-dark.png)
+**Tiny, beautiful, open-source and cross-platform tool that cuts MP4 videos
+into pieces without re-encoding.** Windows, macOS and Linux. Apache-2.0.
+
+- **About 0.8 MB, one file.** A single native executable with no runtime, no
+  GUI toolkit and no web view. Every pixel is drawn by the app's own renderer,
+  the same one as Rustshot's.
+- **Lossless and fast.** Pieces are copied from the original sample by sample,
+  never re-encoded, so they keep the original quality and are written in about
+  the time it takes to copy the file. Cuts are exact to the frame.
+- **Hardware decoding.** On Windows, Media Foundation decodes the previews and
+  playback on the GPU where it can; no ffmpeg to install.
+- **Precise.** A timeline like YouTube Studio's, with thumbnails, the waveform
+  and key-frame marks, playback with sound, mouse scrubbing and frame-by-frame
+  stepping from the keyboard.
+- **Good-looking.** Dark and light themes follow your OS, with Rustshot's
+  design tokens, accent colours and the Inter font.
+- **In your language.** 35 languages, right to left where they read that way.
+
+![PowerNapps MP4 Splitter in the dark theme: a video trimmed at the start, split into three pieces with the middle one dropped](docs/screenshots/splitter-dark.png)
+
+| Light theme | Settings |
+|---|---|
+| ![Light theme](docs/screenshots/splitter-light.png) | ![Settings: theme, accent colour, updates and language](docs/screenshots/settings.png) |
+
+<sub>Captured from the app itself on a sample video.</sub>
 
 ## Features
 
@@ -47,8 +81,6 @@ without re-encoding.** Windows, macOS and Linux. Apache-2.0.
   The Windows exe checks the new version against the release's `SHA256SUMS.txt`,
   swaps itself and restarts when you say so; a version that won't start is
   swapped back. macOS and Linux open the download page.
-
-![The light theme](docs/splitter-light.png)
 
 ## Keys
 
